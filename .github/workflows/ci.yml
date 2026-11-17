@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push: {branches: [main]}
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write      # OIDC to AWS - no long-lived keys in GitHub secrets
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check app mcp_server evals tests
+      - name: Security scan (code + deps)
+        run: |
+          bandit -q -r app mcp_server -ll
+          pip-audit -r requirements.txt
+      - name: Unit tests (offline, mock LLM)
+        run: pytest -q --cov=app --cov-report=xml
+        env: {LLM_PROVIDER: mock}
+      - name: Eval quality gate (offline)
+        run: python -m evals.run_evals
+        env: {LLM_PROVIDER: mock}
+      - uses: actions/upload-artifact@v4
+        with: {name: eval-report, path: eval_report.json}
+
+  typescript:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: mcp-ts}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install && npm run build
+
+  llm-evals:
+    # real Bedrock judge on main only (costs money) - RAGAS + DeepEval
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_EVAL_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: pip install -r requirements-dev.txt langchain-aws
+      - run: python -m evals.run_evals
+        env: {LLM_PROVIDER: bedrock}
+      - run: python -m evals.ragas_eval
+        env: {LLM_PROVIDER: bedrock}
+
+  docker:
+    needs: [test, typescript]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ups-copilot:${{ github.sha }} .
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ups-copilot:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"

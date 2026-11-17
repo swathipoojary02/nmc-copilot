@@ -1,0 +1,57 @@
+{
+  "name": "UPS alarm triage (NMC -> Copilot -> Slack)",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "ups-alarm", "responseMode": "onReceived"},
+      "name": "NMC alarm webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {"string": [{"value1": "={{$json.body.severity}}", "operation": "equal", "value2": "critical"}]}
+      },
+      "name": "Critical?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.COPILOT_URL}}/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"session_id\": \"n8n-{{$json.body.ups_id}}\", \"ups_id\": \"{{$json.body.ups_id}}\", \"message\": \"Why did {{$json.body.ups_id}} raise {{$json.body.code}}? Give root cause and actions.\" }"
+      },
+      "name": "Ask UPS Copilot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [640, 220]
+    },
+    {
+      "parameters": {
+        "channel": "#dc-power-oncall",
+        "text": "=:rotating_light: {{$node['NMC alarm webhook'].json.body.ups_id}} {{$node['NMC alarm webhook'].json.body.code}}\n*Probable cause:* {{$json.report ? $json.report.probable_cause : $json.answer}}\n*Actions:* {{$json.report ? $json.report.recommended_actions.join('; ') : ''}}"
+      },
+      "name": "Notify on-call (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [860, 220]
+    },
+    {
+      "parameters": {"operation": "append", "documentId": "ups-alarm-log", "sheetName": "warnings"},
+      "name": "Log warning",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [640, 400]
+    }
+  ],
+  "connections": {
+    "NMC alarm webhook": {"main": [[{"node": "Critical?", "type": "main", "index": 0}]]},
+    "Critical?": {"main": [[{"node": "Ask UPS Copilot", "type": "main", "index": 0}],
+                           [{"node": "Log warning", "type": "main", "index": 0}]]},
+    "Ask UPS Copilot": {"main": [[{"node": "Notify on-call (Slack)", "type": "main", "index": 0}]]}
+  }
+}

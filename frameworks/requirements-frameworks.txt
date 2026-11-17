@@ -1,0 +1,11 @@
+# Optional: same UPS use case in other agent / RAG frameworks
+langchain-core>=0.3
+langchain-aws>=0.2
+langchain-mcp-adapters>=0.1
+langgraph>=0.2
+crewai>=0.80
+autogen-agentchat>=0.4
+autogen-ext[anthropic]>=0.4
+semantic-kernel[aws]>=1.20
+haystack-ai>=2.8
+amazon-bedrock-haystack>=1.0

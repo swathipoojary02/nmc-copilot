@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.chroma/
+eval_report.json
+ragas_report.csv
+mcp-ts/node_modules/
+mcp-ts/dist/
+*.db

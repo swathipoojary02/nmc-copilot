@@ -1,0 +1,19 @@
+# core runtime (offline demo + tests)
+pydantic>=2.7
+numpy>=1.26
+fastapi>=0.115
+uvicorn[standard]>=0.30
+mcp>=1.10
+# AWS / LLM
+boto3>=1.35
+anthropic>=0.40
+strands-agents>=1.0
+bedrock-agentcore>=0.1
+# storage / vector DBs
+psycopg[binary]>=3.2
+qdrant-client>=1.12
+chromadb>=0.5
+# UI
+streamlit>=1.38
+pandas>=2.2
+requests>=2.32
