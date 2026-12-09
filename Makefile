@@ -1,7 +1,10 @@
-.PHONY: install test evals retrieval api ui mcp mcp-http agents up down
+.PHONY: install install-extras test evals retrieval api ui mcp mcp-http agents up down
 
 install:
 	pip install -r requirements-dev.txt
+
+install-extras:
+	pip install -r requirements-agents.txt -r requirements-evals.txt -r frameworks/requirements-frameworks.txt
 test:
 	LLM_PROVIDER=mock pytest -q
 evals:

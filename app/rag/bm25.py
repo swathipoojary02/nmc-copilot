@@ -32,7 +32,7 @@ class BM25:
     def scores(self, query: str) -> list[float]:
         q = tokenize(query)
         out = []
-        for tf, d in zip(self.tf, self.docs):
+        for tf, d in zip(self.tf, self.docs, strict=True):
             s = 0.0
             for t in q:
                 if t in tf:

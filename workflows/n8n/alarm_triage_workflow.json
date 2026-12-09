@@ -25,7 +25,7 @@
         "specifyBody": "json",
         "jsonBody": "={ \"session_id\": \"n8n-{{$json.body.ups_id}}\", \"ups_id\": \"{{$json.body.ups_id}}\", \"message\": \"Why did {{$json.body.ups_id}} raise {{$json.body.code}}? Give root cause and actions.\" }"
       },
-      "name": "Ask UPS Copilot",
+      "name": "Ask NMC Copilot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4,
       "position": [640, 220]
@@ -50,8 +50,8 @@
   ],
   "connections": {
     "NMC alarm webhook": {"main": [[{"node": "Critical?", "type": "main", "index": 0}]]},
-    "Critical?": {"main": [[{"node": "Ask UPS Copilot", "type": "main", "index": 0}],
+    "Critical?": {"main": [[{"node": "Ask NMC Copilot", "type": "main", "index": 0}],
                            [{"node": "Log warning", "type": "main", "index": 0}]]},
-    "Ask UPS Copilot": {"main": [[{"node": "Notify on-call (Slack)", "type": "main", "index": 0}]]}
+    "Ask NMC Copilot": {"main": [[{"node": "Notify on-call (Slack)", "type": "main", "index": 0}]]}
   }
 }

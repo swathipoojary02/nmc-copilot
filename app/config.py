@@ -38,6 +38,11 @@ class Settings:
     dynamodb_endpoint: str | None = field(default_factory=lambda: _env("DYNAMODB_ENDPOINT"))
     sessions_table: str = field(default_factory=lambda: _env("SESSIONS_TABLE", "ups_copilot_sessions"))
 
+    # --- AgentCore (optional) ---
+    agentcore_memory_id: str | None = field(default_factory=lambda: _env("AGENTCORE_MEMORY_ID"))
+    gateway_url: str | None = field(default_factory=lambda: _env("GATEWAY_URL"))
+    gateway_token: str | None = field(default_factory=lambda: _env("GATEWAY_TOKEN"))
+
     corpus_dir: str = field(default_factory=lambda: _env("CORPUS_DIR", "docs/corpus"))
 
 

@@ -7,8 +7,8 @@ import requests
 import streamlit as st
 
 API = os.getenv("API_URL", "http://localhost:8000")
-st.set_page_config(page_title="UPS Copilot", layout="wide")
-st.title("UPS Copilot")
+st.set_page_config(page_title="NMC Copilot", layout="wide")
+st.title("NMC Copilot")
 
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())

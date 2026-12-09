@@ -12,7 +12,9 @@ from haystack.components.joiners import DocumentJoiner
 from haystack.components.retrievers.in_memory import InMemoryBM25Retriever, InMemoryEmbeddingRetriever
 from haystack.document_stores.in_memory import InMemoryDocumentStore
 from haystack_integrations.components.embedders.amazon_bedrock import (
-    AmazonBedrockDocumentEmbedder, AmazonBedrockTextEmbedder)
+    AmazonBedrockDocumentEmbedder,
+    AmazonBedrockTextEmbedder,
+)
 from haystack_integrations.components.generators.amazon_bedrock import AmazonBedrockGenerator
 
 from app.config import settings

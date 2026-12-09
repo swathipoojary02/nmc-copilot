@@ -8,3 +8,9 @@ ragas_report.csv
 mcp-ts/node_modules/
 mcp-ts/dist/
 *.db
+
+.kb_state.json
+.gateway_state.json
+dist/
+.ruff_cache/
+.pytest_cache/

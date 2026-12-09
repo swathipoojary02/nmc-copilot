@@ -1,4 +1,4 @@
-# UPS Copilot: GenAI ops assistant for 3-phase UPS fleets
+# NMC Copilot: GenAI ops assistant for 3-phase UPS fleets
 
 An AI copilot for data-centre operators. It monitors UPS units through their network
 management card (SNMP UPS-MIB + Modbus TCP), explains events ("**why did UPS-ATL-01
@@ -95,3 +95,10 @@ Use the MCP server from Claude Desktop by adding this to `claude_desktop_config.
 
 Takeaway: structure-aware chunking with heading context was the biggest single win, and
 reranking improved ranking quality (MRR/nDCG). Re-run with Titan embeddings for real numbers.
+
+## Verified vs. not yet verified
+**Verified offline (tests, evals, lint pass):** hybrid RAG, guardrails, tool routing, structured outputs, API/UI, eval gates, tool schemas, Gateway Lambda dispatch, KB document/metadata builders, memory strategy definitions.
+
+**Written but not run against real AWS (needs your account):** `infra/create_knowledge_base.py`, `infra/create_agentcore_memory.py`, `infra/package_lambda.py`, `infra/setup_gateway.py`, `app/agents/gateway.py`. Expect small API-shape fixes on first run. These create billable resources: run the matching `destroy`/`--delete` when done.
+
+**Install split:** `requirements.txt` (core), `-agents` (Strands/AgentCore/MCP), `-evals` (RAGAS/DeepEval), `-dev` (pytest/ruff/bandit). `make install-extras` installs the extras.

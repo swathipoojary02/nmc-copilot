@@ -19,7 +19,7 @@ from app.llm.client import dumps, get_llm
 from app.models import ChatRequest, ChatResponse, Citation, Evidence, RootCauseReport
 from app.rag.retriever import get_retriever
 
-SYSTEM = """You are UPS Copilot, an assistant for data-centre operators running 3-phase UPS systems.
+SYSTEM = """You are NMC Copilot, an assistant for data-centre operators running 3-phase UPS systems.
 Rules:
 - Use ONLY the TOOL RESULTS and CONTEXT provided. If they don't contain the answer, say so.
 - Quote timestamps and values exactly. Never invent alarm codes or readings.
@@ -37,6 +37,9 @@ def route(message: str, has_ups: bool = True) -> str:
         return "root_cause"
     if any(w in m for w in ("predict", "replace", "battery health", "failure", "risk")):
         return "battery_risk"
+    if re.search(r"\b(what does|what is|what are|meaning|mean|how do|how to|procedure|troubleshoot)\b", m) \
+            and not re.search(r"\b(current|now|right now|active)\b", m):
+        return "knowledge"
     if any(w in m for w in ("status", "alarm", "snmp", "modbus", "load", "runtime")):
         return "status"
     return "knowledge"
@@ -74,6 +77,19 @@ def deterministic_root_cause(ups_id: str, question: str, evidence: dict, citatio
         probable_cause="Sustained output overload above 105% forced a transfer to static bypass.",
         recommended_actions=["Identify and shed recently added loads", "Rebalance load across phases/UPS units",
                              "Return to normal mode once load < 100%; avoid staying on bypass"])
+
+
+def _summarize(tr: dict) -> str:
+    """Readable offline summary of tool results (a real LLM writes this in production)."""
+    st, alarms = tr.get("status"), tr.get("active_alarms")
+    if st is None:
+        return ", ".join(f"{k}: {v}" for k, v in tr.items() if not isinstance(v, (dict, list)))[:600]
+    out = (f"{st['ups_id']} is on {st['output_source']} output, load {st['output_load_pct']}%, "
+           f"battery {st['battery_status']} at {st['battery_charge_pct']}%, "
+           f"runtime {st['runtime_remaining_min']} min.")
+    if alarms:
+        out += " Active alarms: " + "; ".join(f"{a['code']} ({a['severity']})" for a in alarms) + "."
+    return out
 
 
 class Copilot:
@@ -124,7 +140,7 @@ class Copilot:
                 "content": f"QUESTION: {req.message}\nTOOL RESULTS:\n{dumps(tool_results)}\nCONTEXT:\n{context}"}]
             answer = self.llm.generate(SYSTEM, messages)
             if tool_results and answer.startswith("[mock answer]"):
-                answer = f"[mock answer] Tool results: {dumps(tool_results)[:800]}"
+                answer = "[mock answer] " + _summarize(tool_results)
 
         answer = redact(answer)
         self.sessions.append(req.session_id, "user", req.message)

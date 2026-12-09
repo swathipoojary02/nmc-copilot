@@ -24,7 +24,7 @@ class Fleet:
         self.start = start or (sim.utcnow_floor() - timedelta(minutes=minutes))
         self.minutes = minutes
 
-    def seed(self) -> "Fleet":
+    def seed(self) -> Fleet:
         self.repo.init_schema()
         if self.repo.query("SELECT COUNT(*) AS n FROM telemetry")[0]["n"] > 0:
             return self  # already seeded (shared Postgres across api/mcp containers)
@@ -120,11 +120,14 @@ def predict_battery_risk(ups_id: str) -> dict:
     h = fleet().repo.battery_health(ups_id)
     reasons, score = [], 0
     if h.get("age", 0) >= 48:
-        score += 2; reasons.append(f"battery age {h['age']} months (>= 48, typical VRLA design life 3-5 yrs)")
+        score += 2
+        reasons.append(f"battery age {h['age']} months (>= 48, typical VRLA design life 3-5 yrs)")
     if (h.get("max_temp") or 0) > 35:
-        score += 2; reasons.append(f"max battery temp {h['max_temp']:.1f} C (> 35 C halves VRLA life per +8-10 C)")
+        score += 2
+        reasons.append(f"max battery temp {h['max_temp']:.1f} C (> 35 C halves VRLA life per +8-10 C)")
     if (h.get("min_runtime") or 99) < 10:
-        score += 1; reasons.append(f"min runtime {h['min_runtime']:.1f} min (< 10 min)")
+        score += 1
+        reasons.append(f"min runtime {h['min_runtime']:.1f} min (< 10 min)")
     risk = Severity.CRITICAL if score >= 3 else Severity.WARNING if score >= 1 else Severity.INFO
     days = {Severity.CRITICAL: 14, Severity.WARNING: 90, Severity.INFO: None}[risk]
     return FailurePrediction(ups_id=ups_id, component="battery", risk=risk, days_to_action=days,

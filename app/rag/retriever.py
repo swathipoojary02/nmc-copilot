@@ -75,7 +75,7 @@ class HybridRetriever:
         self.rrf_k = rrf_k
 
     @classmethod
-    def from_corpus(cls, corpus_dir: str | None = None) -> "HybridRetriever":
+    def from_corpus(cls, corpus_dir: str | None = None) -> HybridRetriever:
         chunks: list[Chunk] = []
         for p in sorted(Path(corpus_dir or settings.corpus_dir).glob("*.md")):
             chunks.extend(markdown_sections(p.read_text(encoding="utf-8"), p.name))
@@ -105,6 +105,9 @@ class HybridRetriever:
                 for h in hits]
 
 
+LIST_METADATA_KEYS = {"product_line"}
+
+
 class BedrockKBRetriever:
     """Managed alternative: Bedrock Knowledge Bases (S3 -> chunk -> embed -> OpenSearch/Aurora pgvector).
     overrideSearchType=HYBRID gives BM25+vector server-side; filters use KB metadata JSON files."""
@@ -117,7 +120,9 @@ class BedrockKBRetriever:
     def retrieve(self, query: str, k: int = 4, flt: dict | None = None, **_) -> list[Hit]:
         vcfg: dict = {"numberOfResults": k, "overrideSearchType": "HYBRID"}
         if flt:
-            conds = [{"equals": {"key": key, "value": val}} for key, val in flt.items()]
+            # product_line is a list-valued attribute in the metadata sidecars -> listContains, not equals
+            conds = [{("listContains" if key in LIST_METADATA_KEYS else "equals"): {"key": key, "value": val}}
+                     for key, val in flt.items()]
             vcfg["filter"] = conds[0] if len(conds) == 1 else {"andAll": conds}
         resp = self.client.retrieve(knowledgeBaseId=self.kb_id, retrievalQuery={"text": query},
                                     retrievalConfiguration={"vectorSearchConfiguration": vcfg})

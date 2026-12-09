@@ -1,6 +1,6 @@
 # Interview Prep: AI Engineer (GenAI / Agents / RAG / DevOps)
 
-Use this with the UPS Copilot repo. Every answer below points to code you can open and show.
+Use this with the NMC Copilot repo. Every answer below points to code you can open and show.
 
 ---
 
@@ -9,7 +9,7 @@ Use this with the UPS Copilot repo. Every answer below points to code you can op
 **30 seconds**
 > "I'm an AI engineer with 2 years of experience. At Schneider Electric I worked on an AI project
 > for the network management card on 3-phase UPS systems (Galaxy VS, VL and VXL). To go deeper, I built
-> UPS Copilot. It's an assistant that reads UPS telemetry over SNMP and Modbus through MCP tools,
+> NMC Copilot. It's an assistant that reads UPS telemetry over SNMP and Modbus through MCP tools,
 > explains events like 'why did this UPS switch to battery', predicts battery risk and answers from
 > manuals with hybrid RAG. It runs on Amazon Bedrock with Claude, uses Strands multi-agent
 > orchestration and deploys to AgentCore. It's gated in CI by evals: tool-call accuracy,

@@ -80,7 +80,7 @@ class ChromaStore:
     def search(self, vector: np.ndarray, k: int = 10, flt: dict | None = None) -> list[Hit]:
         r = self.col.query(query_embeddings=[vector.tolist()], n_results=k, where=flt or None)
         return [Hit(Chunk(doc, meta["source"], cid, meta), 1 - dist)
-                for cid, doc, meta, dist in zip(r["ids"][0], r["documents"][0], r["metadatas"][0], r["distances"][0])]
+                for cid, doc, meta, dist in zip(r["ids"][0], r["documents"][0], r["metadatas"][0], r["distances"][0], strict=True)]
 
 
 class QdrantStore:
@@ -100,7 +100,7 @@ class QdrantStore:
         self.client.upsert(self.collection, points=[
             models.PointStruct(id=str(uuid.uuid5(uuid.NAMESPACE_URL, c.chunk_id)), vector=v.tolist(),
                                payload={"text": c.text, "source": c.source, "chunk_id": c.chunk_id, **c.metadata})
-            for c, v in zip(chunks, vectors)])
+            for c, v in zip(chunks, vectors, strict=True)])
 
     def search(self, vector: np.ndarray, k: int = 10, flt: dict | None = None) -> list[Hit]:
         from qdrant_client import models
@@ -114,6 +114,8 @@ class QdrantStore:
 
 class PgVectorStore:
     def __init__(self, dim: int = 1024, table: str = "doc_chunks"):
+        if not table.isidentifier():
+            raise ValueError(f"invalid table name: {table!r}")
         self.dim, self.table, self.url = dim, table, settings.database_url
 
     def _conn(self):
@@ -135,7 +137,7 @@ class PgVectorStore:
                 f"INSERT INTO {self.table} VALUES (%s,%s,%s,%s,%s::vector) ON CONFLICT (id) DO UPDATE "
                 f"SET text=excluded.text, metadata=excluded.metadata, embedding=excluded.embedding",
                 [(ch.chunk_id, ch.source, ch.text, json.dumps(ch.metadata), str(v.tolist()))
-                 for ch, v in zip(chunks, vectors)])
+                 for ch, v in zip(chunks, vectors, strict=True)])
 
     def search(self, vector: np.ndarray, k: int = 10, flt: dict | None = None) -> list[Hit]:
         vec = str(vector.tolist())

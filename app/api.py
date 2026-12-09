@@ -16,7 +16,7 @@ from app.models import ChatRequest, ChatResponse
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("api")
 
-app = FastAPI(title="UPS Copilot", version="1.0.0",
+app = FastAPI(title="NMC Copilot", version="1.0.0",
               description="GenAI copilot for 3-phase UPS fleets: RAG + MCP tools + agents")
 _copilot: Copilot | None = None
 

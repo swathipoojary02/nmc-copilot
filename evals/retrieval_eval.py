@@ -34,7 +34,7 @@ def build_chunks(strategy: str) -> list[chunking.Chunk]:
             fn = chunking.fixed_size if strategy == "fixed" else chunking.recursive
             pieces = fn(body, p.name, 60, 10, meta) if strategy == "fixed" else fn(body, p.name, 60, meta)
             for c in pieces:
-                c.metadata["section"] = " ".join(l.lstrip("# ") for l in c.text.splitlines() if l.startswith("#"))
+                c.metadata["section"] = " ".join(line.lstrip("# ") for line in c.text.splitlines() if line.startswith("#"))
             out += pieces
     return out
 

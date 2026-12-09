@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Callable, Protocol, TypeVar
+from collections.abc import Callable
+from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
 

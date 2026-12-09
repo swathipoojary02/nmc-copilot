@@ -19,7 +19,8 @@ from pathlib import Path
 from app.agents.copilot import Copilot
 from app.models import ChatRequest
 from evals.llm_judge import judge
-from evals.retrieval_eval import evaluate as retrieval_eval, load_golden
+from evals.retrieval_eval import evaluate as retrieval_eval
+from evals.retrieval_eval import load_golden
 
 THRESHOLDS = {"tool_recall": 0.95, "tool_precision": 0.9, "blocked_accuracy": 1.0,
               "must_contain": 0.8, "judge_pass_rate": 0.7, "hybrid_rerank_hit@3": 0.8}

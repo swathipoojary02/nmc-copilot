@@ -1,0 +1,7 @@
+# Optional: real agents and models (needs AWS credentials / Bedrock access)
+-r requirements.txt
+strands-agents>=1.0
+bedrock-agentcore>=0.1
+bedrock-agentcore-starter-toolkit>=0.1
+anthropic>=0.40
+chromadb>=0.5

@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.env
+.chroma
+.ruff_cache
+.pytest_cache
+mcp-ts/node_modules
+dist
+.gateway_state.json
+.kb_state.json

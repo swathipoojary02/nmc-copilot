@@ -1,0 +1,5 @@
+# Optional: LLM-based evaluation (needs a judge model, e.g. Bedrock)
+-r requirements.txt
+ragas>=0.2
+deepeval>=1.0
+langchain-aws>=0.2

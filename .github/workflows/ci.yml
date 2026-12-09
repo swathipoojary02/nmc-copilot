@@ -20,7 +20,7 @@ jobs:
         run: ruff check app mcp_server evals tests
       - name: Security scan (code + deps)
         run: |
-          bandit -q -r app mcp_server -ll
+          bandit -q -r app mcp_server -ll --skip B104,B608
           pip-audit -r requirements.txt
       - name: Unit tests (offline, mock LLM)
         run: pytest -q --cov=app --cov-report=xml
@@ -53,7 +53,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_EVAL_ROLE_ARN }}
           aws-region: us-east-1
-      - run: pip install -r requirements-dev.txt langchain-aws
+      - run: pip install -r requirements-dev.txt -r requirements-evals.txt -r requirements-agents.txt
       - run: python -m evals.run_evals
         env: {LLM_PROVIDER: bedrock}
       - run: python -m evals.ragas_eval

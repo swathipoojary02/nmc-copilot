@@ -22,6 +22,7 @@ from strands import Agent, tool
 from strands.models import BedrockModel
 from strands.tools.mcp import MCPClient
 
+from app.agentcore_memory import build_session_manager, memory_enabled
 from app.config import settings
 from app.models import RootCauseReport
 
@@ -52,16 +53,29 @@ def field_service_mcp_client() -> MCPClient:
 class UPSAgentTeam:
     """Context manager: starts both MCP servers, builds specialists + orchestrator."""
 
-    def __init__(self, use_field_service: bool = True):
-        self.clients = [ups_mcp_client()] + ([field_service_mcp_client()] if use_field_service else [])
+    def __init__(self, use_field_service: bool = True, use_gateway: bool = False,
+                 session_id: str | None = None, actor_id: str = "operator"):
+        # Tools come from a local MCP server (default) or from the AgentCore Gateway (remote, OAuth).
+        if use_gateway:
+            from app.agents.gateway import gateway_mcp_client
+            self.clients = [gateway_mcp_client()]
+        else:
+            self.clients = [ups_mcp_client()]
+        if use_field_service:
+            self.clients.append(field_service_mcp_client())
+        # AgentCore Memory (optional): remembers operators and incidents across sessions
+        self.session_manager = None
+        if session_id and memory_enabled():
+            self.session_manager = build_session_manager(session_id, actor_id)
 
-    def __enter__(self) -> "UPSAgentTeam":
+    def __enter__(self) -> UPSAgentTeam:
         for c in self.clients:
             c.__enter__()
         all_tools = [t for c in self.clients for t in c.list_tools_sync()]
 
         def pick(names: set[str]):
-            return [t for t in all_tools if t.tool_name in names]
+            # Gateway prefixes tool names with "<target>___"; strip it so one allow-list works for both
+            return [t for t in all_tools if t.tool_name.split("___")[-1] in names]
 
         telemetry = Agent(name="telemetry_agent", model=bedrock_model(), tools=pick(TELEMETRY_TOOLS),
                           system_prompt="You query live UPS telemetry, alarms, SNMP and Modbus. Report facts with "
@@ -90,8 +104,9 @@ class UPSAgentTeam:
             """Ask the maintenance specialist for failure risk predictions or to draft a work order."""
             return str(maintenance(question))
 
+        orchestrator_extras = {"session_manager": self.session_manager} if self.session_manager else {}
         self.orchestrator = Agent(
-            name="orchestrator", model=bedrock_model(),
+            name="orchestrator", model=bedrock_model(), **orchestrator_extras,
             tools=[ask_telemetry_agent, ask_knowledge_agent, ask_maintenance_agent],
             system_prompt=("You coordinate UPS specialists. For 'why' questions gather evidence from telemetry "
                            "AND the manuals before concluding. Never claim facts no specialist returned. "
@@ -100,6 +115,8 @@ class UPSAgentTeam:
         return self
 
     def __exit__(self, *exc) -> None:
+        if self.session_manager is not None and hasattr(self.session_manager, "__exit__"):
+            self.session_manager.__exit__(*exc)  # flushes buffered messages to AgentCore Memory
         for c in reversed(self.clients):
             c.__exit__(*exc)
 

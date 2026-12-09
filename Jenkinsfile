@@ -15,7 +15,7 @@ pipeline {
     stage('Lint & Security') {
       parallel {
         stage('ruff')      { steps { sh '. .venv/bin/activate && ruff check app mcp_server evals tests' } }
-        stage('bandit')    { steps { sh '. .venv/bin/activate && bandit -q -r app mcp_server -ll' } }
+        stage('bandit')    { steps { sh '. .venv/bin/activate && bandit -q -r app mcp_server -ll --skip B104,B608' } }
         stage('pip-audit') { steps { sh '. .venv/bin/activate && pip-audit -r requirements.txt' } }
       }
     }

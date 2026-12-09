@@ -23,8 +23,9 @@ def ups_copilot_nightly():
 
     @task
     def sync_manuals_to_s3() -> int:
-        import boto3
         from pathlib import Path
+
+        import boto3
         s3, n = boto3.client("s3"), 0
         for p in Path(f"{PROJECT}/docs/corpus").glob("*.md"):
             s3.upload_file(str(p), "ups-copilot-kb", f"manuals/{p.name}")
@@ -33,14 +34,18 @@ def ups_copilot_nightly():
 
     @task
     def start_kb_ingestion(_: int) -> str:
-        import boto3, os
+        import os
+
+        import boto3
         job = boto3.client("bedrock-agent").start_ingestion_job(
             knowledgeBaseId=os.environ["BEDROCK_KB_ID"], dataSourceId=os.environ["BEDROCK_KB_DS_ID"])
         return job["ingestionJob"]["ingestionJobId"]
 
     @task.sensor(poke_interval=60, timeout=3600, mode="reschedule")
     def wait_kb(job_id: str):
-        import boto3, os
+        import os
+
+        import boto3
         from airflow.sensors.base import PokeReturnValue
         status = boto3.client("bedrock-agent").get_ingestion_job(
             knowledgeBaseId=os.environ["BEDROCK_KB_ID"], dataSourceId=os.environ["BEDROCK_KB_DS_ID"],
